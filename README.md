@@ -1,3 +1,5 @@
+
+
 # PDF Process Plugin for Dify
 
 A comprehensive suite of PDF processing tools for Dify, enabling various PDF operations like page extraction, counting, and splitting.
@@ -10,7 +12,7 @@ PDF Process is a collection of powerful tools designed to perform various PDF op
 
 - Single page extraction
 - Multiple pages extraction with fixed page support
-- PDF page counting with customizable output formats
+- PDF page counting with text and JSON outputs
 - PDF splitting into individual pages
 - PDF to PNG conversion with adjustable quality
 
