@@ -1,10 +1,10 @@
 import io
 from collections.abc import Generator
-from typing import Any, Optional
+from typing import Any
 
+from dify_plugin import Tool
 from dify_plugin.entities import I18nObject
 from dify_plugin.entities.tool import ToolInvokeMessage, ToolParameter
-from dify_plugin import Tool
 from dify_plugin.file.file import File
 from pypdf import PdfReader, PdfWriter
 
@@ -19,10 +19,10 @@ class PDFSinglePageExtractorTool(Tool):
     def _invoke(
         self,
         tool_parameters: dict[str, Any],
-        user_id: Optional[str] = None,
-        conversation_id: Optional[str] = None,
-        app_id: Optional[str] = None,
-        message_id: Optional[str] = None,
+        user_id: str | None = None,
+        conversation_id: str | None = None,
+        app_id: str | None = None,
+        message_id: str | None = None,
     ) -> Generator[ToolInvokeMessage, None, None]:
         """
         Extract a single page from a PDF file.
@@ -41,7 +41,7 @@ class PDFSinglePageExtractorTool(Tool):
 
         Raises:
             ValueError: If the PDF content format is invalid, required parameters are missing, or the page number is out of range
-            Exception: For any other errors during PDF processing
+            RuntimeError: For any other errors during PDF processing
         """
         doc = None
         output = None
@@ -49,7 +49,7 @@ class PDFSinglePageExtractorTool(Tool):
             # Get and validate input parameters
             pdf_content = tool_parameters.get("pdf_content")
             if not isinstance(pdf_content, File):
-                raise ValueError("PDF content must be a File object")
+                raise ValueError("PDF content must be a File object")  # noqa: TRY004
 
             page_number_param = tool_parameters.get("page_number")
             if page_number_param is None:
@@ -77,7 +77,7 @@ class PDFSinglePageExtractorTool(Tool):
                 doc = PdfReader(pdf_file)
                 total_pages = len(doc.pages)
             except Exception as e:
-                raise ValueError(f"Invalid PDF file: {str(e)}")
+                raise ValueError(f"Invalid PDF file: {e!s}") from e
 
             if page_number < 0 or page_number >= total_pages:
                 raise ValueError(
@@ -124,13 +124,13 @@ class PDFSinglePageExtractorTool(Tool):
                 output.close()
             if doc is not None:
                 doc.close()
-            raise Exception(f"Error extracting page from PDF: {str(e)}")
+            raise RuntimeError(f"Error extracting page from PDF: {e!s}") from e
 
     def get_runtime_parameters(
         self,
-        conversation_id: Optional[str] = None,
-        app_id: Optional[str] = None,
-        message_id: Optional[str] = None,
+        conversation_id: str | None = None,
+        app_id: str | None = None,
+        message_id: str | None = None,
     ) -> list[ToolParameter]:
         """
         Get the runtime parameters for the PDF extractor tool.

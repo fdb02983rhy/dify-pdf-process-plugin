@@ -84,7 +84,7 @@ try:
     page_dict = OrderedDict()
     padding = len(str(total_pages))  # Dynamic padding
     for i in range(total_pages):
-        page_dict[f"page{i+1:0{padding}d}"] = i+1
+        page_dict[f"page{i + 1:0{padding}d}"] = i + 1
     yield self.create_json_message(page_dict)
 
     # Clean up
@@ -143,13 +143,12 @@ except Exception as e:
       output_filename = f"{base_filename}_page{page_idx + 1}.pdf"
 
       # Add to our list of files
-      page_files.append({
-          "blob": page_buffer.getvalue(),
-          "meta": {
-              "mime_type": "application/pdf",
-              "file_name": output_filename
+      page_files.append(
+          {
+              "blob": page_buffer.getvalue(),
+              "meta": {"mime_type": "application/pdf", "file_name": output_filename},
           }
-      })
+      )
 
       # Clean up output document for this page
       output.close()

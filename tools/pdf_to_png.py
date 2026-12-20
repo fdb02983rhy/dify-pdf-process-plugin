@@ -1,11 +1,11 @@
 import io
 from collections.abc import Generator
-from typing import Any, Optional
+from typing import Any
 
 import pypdfium2 as pdfium
+from dify_plugin import Tool
 from dify_plugin.entities import I18nObject
 from dify_plugin.entities.tool import ToolInvokeMessage, ToolParameter
-from dify_plugin import Tool
 from dify_plugin.file.file import File
 
 
@@ -18,10 +18,10 @@ class PDFToPNGTool(Tool):
     def _invoke(
         self,
         tool_parameters: dict[str, Any],
-        user_id: Optional[str] = None,
-        conversation_id: Optional[str] = None,
-        app_id: Optional[str] = None,
-        message_id: Optional[str] = None,
+        user_id: str | None = None,
+        conversation_id: str | None = None,
+        app_id: str | None = None,
+        message_id: str | None = None,
     ) -> Generator[ToolInvokeMessage, None, None]:
         """
         Convert a PDF file to PNG images.
@@ -40,14 +40,14 @@ class PDFToPNGTool(Tool):
 
         Raises:
             ValueError: If the PDF content format is invalid or required parameters are missing
-            Exception: For any other errors during PDF processing
+            RuntimeError: For any other errors during PDF processing
         """
         doc = None
         try:
             # Get and validate parameters
             pdf_content = tool_parameters.get("pdf_content")
             if not isinstance(pdf_content, File):
-                raise ValueError("Invalid PDF content format. Expected File object.")
+                raise ValueError("Invalid PDF content format. Expected File object.")  # noqa: TRY004
 
             # Get zoom parameter with default value
             zoom_param = tool_parameters.get("zoom")
@@ -65,7 +65,7 @@ class PDFToPNGTool(Tool):
                 # Required for form field values to be rendered
                 doc.init_forms()
             except Exception as e:
-                raise ValueError(f"Invalid PDF file: {str(e)}")
+                raise ValueError(f"Invalid PDF file: {e!s}") from e
 
             total_pages = len(doc)
             if total_pages == 0:
@@ -111,13 +111,13 @@ class PDFToPNGTool(Tool):
         except Exception as e:
             if doc is not None:
                 doc.close()
-            raise Exception(f"Error converting PDF to PNG: {str(e)}")
+            raise RuntimeError(f"Error converting PDF to PNG: {e!s}") from e
 
     def get_runtime_parameters(
         self,
-        conversation_id: Optional[str] = None,
-        app_id: Optional[str] = None,
-        message_id: Optional[str] = None,
+        conversation_id: str | None = None,
+        app_id: str | None = None,
+        message_id: str | None = None,
     ) -> list[ToolParameter]:
         """
         Get the runtime parameters for the PDF to PNG conversion tool.

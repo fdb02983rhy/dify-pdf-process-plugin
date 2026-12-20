@@ -1,10 +1,10 @@
 import io
 from collections.abc import Generator
-from typing import Any, Optional, List
+from typing import Any
 
+from dify_plugin import Tool
 from dify_plugin.entities import I18nObject
 from dify_plugin.entities.tool import ToolInvokeMessage, ToolParameter
-from dify_plugin import Tool
 from dify_plugin.file.file import File
 from pypdf import PdfReader, PdfWriter
 
@@ -24,7 +24,7 @@ class PDFMultiPagesExtractorTool(Tool):
     """
 
     @staticmethod
-    def _parse_page_string(page_str: str, total_pages: int) -> List[int]:
+    def _parse_page_string(page_str: str, total_pages: int) -> list[int]:
         """
         Parses a page string (e.g., "1-3,5,1-2") into a list of 0-based page indices,
         preserving order and duplicates. Validates against total_pages.
@@ -32,7 +32,7 @@ class PDFMultiPagesExtractorTool(Tool):
         if not page_str:
             return []
 
-        indices: List[int] = []
+        indices: list[int] = []
         parts = page_str.replace(" ", "").split(",")
 
         for part in parts:
@@ -94,10 +94,10 @@ class PDFMultiPagesExtractorTool(Tool):
     def _invoke(
         self,
         tool_parameters: dict[str, Any],
-        user_id: Optional[str] = None,
-        conversation_id: Optional[str] = None,
-        app_id: Optional[str] = None,
-        message_id: Optional[str] = None,
+        user_id: str | None = None,
+        conversation_id: str | None = None,
+        app_id: str | None = None,
+        message_id: str | None = None,
     ) -> Generator[ToolInvokeMessage, None, None]:
         doc = None
         output = None
@@ -105,7 +105,7 @@ class PDFMultiPagesExtractorTool(Tool):
             # Get and validate PDF content
             pdf_content = tool_parameters.get("pdf_content")
             if not isinstance(pdf_content, File):
-                raise ValueError("PDF content must be a File object")
+                raise ValueError("PDF content must be a File object")  # noqa: TRY004
 
             # Fetch page specification strings
             dynamic_pages_str = tool_parameters.get("dynamic_pages")
@@ -117,7 +117,7 @@ class PDFMultiPagesExtractorTool(Tool):
                 "fixed_pages", ""
             )  # Optional, defaults to empty string
             if not isinstance(fixed_pages_str, str):
-                raise ValueError(
+                raise ValueError(  # noqa: TRY004
                     "Invalid optional parameter: fixed_pages (must be a string)"
                 )
 
@@ -130,7 +130,7 @@ class PDFMultiPagesExtractorTool(Tool):
                 doc = PdfReader(pdf_file)
                 total_pages = len(doc.pages)
             except Exception as e:
-                raise ValueError(f"Invalid or corrupted PDF file: {str(e)}")
+                raise ValueError(f"Invalid or corrupted PDF file: {e!s}") from e
 
             if total_pages == 0:
                 raise ValueError("The provided PDF file has no pages.")
@@ -200,28 +200,28 @@ class PDFMultiPagesExtractorTool(Tool):
             if doc is not None:
                 doc.close()
 
-        except ValueError as e:
+        except ValueError:
             # Catch specific ValueErrors (parsing, validation) and raise them
             if output is not None:
                 output.close()
             if doc is not None:
                 doc.close()
-            raise e
+            raise
         except Exception as e:
             # Catch general exceptions
             if output is not None:
                 output.close()
             if doc is not None:
                 doc.close()
-            raise Exception(
-                f"An unexpected error occurred during PDF processing: {str(e)}"
-            )
+            raise RuntimeError(
+                f"An unexpected error occurred during PDF processing: {e!s}"
+            ) from e
 
     def get_runtime_parameters(
         self,
-        conversation_id: Optional[str] = None,
-        app_id: Optional[str] = None,
-        message_id: Optional[str] = None,
+        conversation_id: str | None = None,
+        app_id: str | None = None,
+        message_id: str | None = None,
     ) -> list[ToolParameter]:
         """
         Get the runtime parameters for the PDF multi-pages extractor tool.
