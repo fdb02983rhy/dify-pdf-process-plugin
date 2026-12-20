@@ -83,10 +83,11 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 This project uses the following third-party libraries:
 
 - **dify_plugin** - Apache License 2.0
-- **PyMuPDF** - AGPL-3.0 OR Commercial License
+- **pypdf** - BSD-3-Clause License
+- **pypdfium2** - BSD-3-Clause OR Apache-2.0 License (bundles PDFium, BSD-3-Clause / Apache-2.0)
 - **Pillow** - MIT-CMU License
 
-**Important**: PyMuPDF is dual-licensed under AGPL-3.0 for open source projects or requires a commercial license for proprietary use. Please review the [LICENSE](LICENSE) file for complete licensing information and compliance requirements.
+Please review the [LICENSE](LICENSE) file for complete licensing information.
 
 ## Author
 

@@ -2,8 +2,7 @@ import io
 from collections.abc import Generator
 from typing import Any, Optional
 
-import pymupdf
-from PIL import Image
+import pypdfium2 as pdfium
 from dify_plugin.entities import I18nObject
 from dify_plugin.entities.tool import ToolInvokeMessage, ToolParameter
 from dify_plugin import Tool
@@ -61,26 +60,26 @@ class PDFToPNGTool(Tool):
             pdf_bytes_io = io.BytesIO(pdf_content.blob)
 
             try:
-                # Open PDF with PyMuPDF
-                doc = pymupdf.open(stream=pdf_bytes_io, filetype="pdf")
+                # Open PDF with pypdfium2
+                doc = pdfium.PdfDocument(pdf_bytes_io)
+                # Required for form field values to be rendered
+                doc.init_forms()
             except Exception as e:
                 raise ValueError(f"Invalid PDF file: {str(e)}")
 
-            total_pages = doc.page_count
+            total_pages = len(doc)
             if total_pages == 0:
                 raise ValueError("The PDF file contains no pages.")
 
             # Process each page
             for page_num in range(total_pages):
-                page = doc.load_page(page_num)
-                mat = pymupdf.Matrix(zoom, zoom)
-                pix = page.get_pixmap(matrix=mat)
+                page = doc[page_num]
+                bitmap = page.render(scale=zoom)
+                img = bitmap.to_pil().convert("RGB")
 
-                # Convert PyMuPDF pixmap to PIL Image
-                img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-
-                # Release pixmap memory
-                pix = None
+                # Release bitmap and page memory
+                bitmap.close()
+                page.close()
 
                 # Save PIL Image to an in-memory bytes buffer
                 img_buffer = io.BytesIO()
@@ -102,15 +101,15 @@ class PDFToPNGTool(Tool):
             )
 
             # Clean up
-            if doc:
+            if doc is not None:
                 doc.close()
 
         except ValueError:
-            if doc:
+            if doc is not None:
                 doc.close()
             raise
         except Exception as e:
-            if doc:
+            if doc is not None:
                 doc.close()
             raise Exception(f"Error converting PDF to PNG: {str(e)}")
 

@@ -2,11 +2,11 @@ import io
 from collections.abc import Generator
 from typing import Any, Optional, List
 
-import pymupdf
 from dify_plugin.entities import I18nObject
 from dify_plugin.entities.tool import ToolInvokeMessage, ToolParameter
 from dify_plugin import Tool
 from dify_plugin.file.file import File
+from pypdf import PdfReader, PdfWriter
 
 
 class PDFMultiPagesExtractorTool(Tool):
@@ -127,11 +127,11 @@ class PDFMultiPagesExtractorTool(Tool):
             pdf_file = io.BytesIO(pdf_bytes)
 
             try:
-                doc = pymupdf.open(stream=pdf_file, filetype="pdf")
+                doc = PdfReader(pdf_file)
+                total_pages = len(doc.pages)
             except Exception as e:
                 raise ValueError(f"Invalid or corrupted PDF file: {str(e)}")
 
-            total_pages = doc.page_count
             if total_pages == 0:
                 raise ValueError("The provided PDF file has no pages.")
 
@@ -150,22 +150,22 @@ class PDFMultiPagesExtractorTool(Tool):
             use_fixed = bool(fixed_page_indices)
 
             # Create the output PDF
-            output = pymupdf.Document()
+            output = PdfWriter()
 
             # Add fixed pages first, preserving order and duplicates
             if use_fixed:
                 for index in fixed_page_indices:
-                    output.insert_pdf(doc, from_page=index, to_page=index)
+                    output.append(doc, pages=[index], import_outline=False)
 
             # Add dynamic pages, preserving order and duplicates
             for index in dynamic_page_indices:
-                output.insert_pdf(doc, from_page=index, to_page=index)
+                output.append(doc, pages=[index], import_outline=False)
 
-            if output.page_count == 0:
+            if len(output.pages) == 0:
                 raise ValueError("The specified page numbers resulted in an empty PDF.")
 
             page_buffer = io.BytesIO()
-            output.save(page_buffer)
+            output.write(page_buffer)
             page_buffer.seek(0)
 
             # Generate descriptive filename
@@ -195,23 +195,23 @@ class PDFMultiPagesExtractorTool(Tool):
             )
 
             # Clean up
-            if output:
+            if output is not None:
                 output.close()
-            if doc:
+            if doc is not None:
                 doc.close()
 
         except ValueError as e:
             # Catch specific ValueErrors (parsing, validation) and raise them
-            if output:
+            if output is not None:
                 output.close()
-            if doc:
+            if doc is not None:
                 doc.close()
             raise e
         except Exception as e:
             # Catch general exceptions
-            if output:
+            if output is not None:
                 output.close()
-            if doc:
+            if doc is not None:
                 doc.close()
             raise Exception(
                 f"An unexpected error occurred during PDF processing: {str(e)}"

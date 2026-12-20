@@ -1,5 +1,5 @@
 import io
-import pymupdf
+import pypdfium2 as pdfium
 from collections import OrderedDict
 from dify_plugin.entities import I18nObject
 from dify_plugin.entities.tool import ToolInvokeMessage, ToolParameter
@@ -52,11 +52,11 @@ class PDFPageCounterTool(Tool):
             try:
                 # Wrap the bytes in BytesIO to provide seek capability
                 pdf_file = io.BytesIO(pdf_content.blob)
-                doc = pymupdf.open(stream=pdf_file, filetype="pdf")
+                doc = pdfium.PdfDocument(pdf_file)
             except Exception as e:
                 raise ValueError(f"Invalid PDF file: {str(e)}")
 
-            total_pages = doc.page_count
+            total_pages = len(doc)
 
             # Output text format
             yield self.create_text_message(str(total_pages))
@@ -70,15 +70,15 @@ class PDFPageCounterTool(Tool):
             yield self.create_json_message(page_dict)
 
             # Clean up
-            if doc:
+            if doc is not None:
                 doc.close()
 
         except ValueError:
-            if doc:
+            if doc is not None:
                 doc.close()
             raise
         except Exception as e:
-            if doc:
+            if doc is not None:
                 doc.close()
             raise Exception(f"Error counting pages in PDF: {str(e)}")
 

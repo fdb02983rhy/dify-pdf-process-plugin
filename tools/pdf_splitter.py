@@ -2,11 +2,11 @@ import io
 from collections.abc import Generator
 from typing import Any, Optional
 
-import pymupdf
 from dify_plugin.entities import I18nObject
 from dify_plugin.entities.tool import ToolInvokeMessage, ToolParameter
 from dify_plugin import Tool
 from dify_plugin.file.file import File
+from pypdf import PdfReader, PdfWriter
 
 
 class PDFSplitterTool(Tool):
@@ -51,13 +51,12 @@ class PDFSplitterTool(Tool):
             original_filename = pdf_content.filename or "document"
 
             try:
-                # Convert bytes to BytesIO object before passing to pymupdf
+                # Convert bytes to BytesIO object before passing to pypdf
                 pdf_bytes_io = io.BytesIO(pdf_content.blob)
-                doc = pymupdf.open(stream=pdf_bytes_io, filetype="pdf")
+                doc = PdfReader(pdf_bytes_io)
+                total_pages = len(doc.pages)
             except Exception as e:
                 raise ValueError(f"Invalid PDF file: {str(e)}")
-
-            total_pages = doc.page_count
 
             if total_pages == 0:
                 raise ValueError("The PDF file contains no pages.")
@@ -72,12 +71,12 @@ class PDFSplitterTool(Tool):
             page_files = []
             for page_idx in range(total_pages):
                 # Create a new PDF with just this page
-                output = pymupdf.Document()
-                output.insert_pdf(doc, from_page=page_idx, to_page=page_idx)
+                output = PdfWriter()
+                output.append(doc, pages=[page_idx], import_outline=False)
 
                 # Write to a buffer
                 page_buffer = io.BytesIO()
-                output.save(page_buffer)
+                output.write(page_buffer)
                 page_buffer.seek(0)
 
                 # Create filename for this page
@@ -98,7 +97,7 @@ class PDFSplitterTool(Tool):
                 output.close()
 
             # Clean up source document
-            if doc:
+            if doc is not None:
                 doc.close()
 
             # Send a summary message
@@ -114,11 +113,11 @@ class PDFSplitterTool(Tool):
                 )
 
         except ValueError:
-            if doc:
+            if doc is not None:
                 doc.close()
             raise
         except Exception as e:
-            if doc:
+            if doc is not None:
                 doc.close()
             raise Exception(f"Error splitting PDF into pages: {str(e)}")
 

@@ -2,11 +2,11 @@ import io
 from collections.abc import Generator
 from typing import Any, Optional
 
-import pymupdf
 from dify_plugin.entities import I18nObject
 from dify_plugin.entities.tool import ToolInvokeMessage, ToolParameter
 from dify_plugin import Tool
 from dify_plugin.file.file import File
+from pypdf import PdfReader, PdfWriter
 
 
 class PDFSinglePageExtractorTool(Tool):
@@ -74,21 +74,21 @@ class PDFSinglePageExtractorTool(Tool):
             pdf_file = io.BytesIO(pdf_bytes)
 
             try:
-                doc = pymupdf.open(stream=pdf_file, filetype="pdf")
+                doc = PdfReader(pdf_file)
+                total_pages = len(doc.pages)
             except Exception as e:
                 raise ValueError(f"Invalid PDF file: {str(e)}")
 
-            total_pages = doc.page_count
             if page_number < 0 or page_number >= total_pages:
                 raise ValueError(
                     f"Invalid page number. The PDF has {total_pages} pages (1-{total_pages}). You entered: {user_page_number}."
                 )
 
-            output = pymupdf.Document()
-            output.insert_pdf(doc, from_page=page_number, to_page=page_number)
+            output = PdfWriter()
+            output.append(doc, pages=[page_number], import_outline=False)
 
             page_buffer = io.BytesIO()
-            output.save(page_buffer)
+            output.write(page_buffer)
             page_buffer.seek(0)
 
             if original_filename.lower().endswith(".pdf"):
@@ -108,21 +108,21 @@ class PDFSinglePageExtractorTool(Tool):
             )
 
             # Clean up
-            if output:
+            if output is not None:
                 output.close()
-            if doc:
+            if doc is not None:
                 doc.close()
 
         except ValueError:
-            if output:
+            if output is not None:
                 output.close()
-            if doc:
+            if doc is not None:
                 doc.close()
             raise
         except Exception as e:
-            if output:
+            if output is not None:
                 output.close()
-            if doc:
+            if doc is not None:
                 doc.close()
             raise Exception(f"Error extracting page from PDF: {str(e)}")
 
